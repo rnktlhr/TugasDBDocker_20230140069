@@ -1,234 +1,444 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User CRUD</title>
-
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 
     <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+          --bg:        #0d1117;
+          --surface:   #161b22;
+          --border:    #21262d;
+          --gold:      #d4a843;
+          --gold-dim:  #9a7627;
+          --text:      #e6edf3;
+          --muted:     #7d8590;
+          --success:   #3fb950;
+          --danger:    #f85149;
+          --warn:      #e3b341;
+          --radius:    12px;
+        }
+
         body {
-            font-family: Arial;
-            margin: 40px;
+          font-family: 'DM Sans', sans-serif;
+          background: var(--bg);
+          color: var(--text);
+          min-height: 100vh;
+          display: flex;
+          justify-content: center;
+          padding: 48px 16px;
         }
-        input, button {
-            padding: 8px;
-            margin: 5px 0;
+
+        /* ── grain overlay ── */
+        body::before {
+          content: '';
+          position: fixed; inset: 0;
+          background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+          opacity: 0.03;
+          pointer-events: none;
+          z-index: 0;
         }
-        table {
-            border-collapse: collapse;
-            margin-top: 20px;
-            width: 100%;
+
+        .wrapper {
+          width: 100%;
+          max-width: 780px;
+          position: relative;
+          z-index: 1;
         }
-        table, th, td {
-            border: 1px solid #ccc;
-            padding: 10px;
+
+        /* ── HEADER ── */
+        .header {
+          text-align: center;
+          margin-bottom: 48px;
+          animation: fadeDown 0.6s ease both;
         }
-        th {
-            background-color: #f4f4f4;
+        .header-badge {
+          display: inline-block;
+          font-size: 11px;
+          font-weight: 500;
+          letter-spacing: 3px;
+          text-transform: uppercase;
+          color: var(--gold);
+          background: rgba(212,168,67,0.1);
+          border: 1px solid rgba(212,168,67,0.25);
+          padding: 4px 14px;
+          border-radius: 999px;
+          margin-bottom: 16px;
         }
-        .delete-btn {
-            background-color: red;
-            color: white;
-            border: none;
-            cursor: pointer;
+        .header h1 {
+          font-family: 'Playfair Display', serif;
+          font-size: clamp(28px, 5vw, 42px);
+          font-weight: 700;
+          letter-spacing: -0.5px;
+          line-height: 1.1;
         }
-        .edit-btn {
-            background-color: orange;
-            color: white;
-            border: none;
-            cursor: pointer;
+        .header h1 span { color: var(--gold); }
+        .header p {
+          margin-top: 10px;
+          color: var(--muted);
+          font-size: 14px;
         }
-        .success {
-            color: green;
+
+        /* ── CARD ── */
+        .card {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: var(--radius);
+          padding: 32px;
+          margin-bottom: 28px;
+          animation: fadeUp 0.5s ease both;
         }
-        .error {
-            color: red;
+        .card-title {
+          font-family: 'Playfair Display', serif;
+          font-size: 16px;
+          font-weight: 500;
+          margin-bottom: 22px;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        .card-title .dot {
+          width: 8px; height: 8px;
+          border-radius: 50%;
+          background: var(--gold);
+          box-shadow: 0 0 8px var(--gold-dim);
+        }
+
+        /* ── FORM ── */
+        .form-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 16px;
+        }
+        @media (max-width: 540px) { .form-grid { grid-template-columns: 1fr; } }
+
+        .field {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .field label {
+          font-size: 12px;
+          font-weight: 500;
+          letter-spacing: 1px;
+          text-transform: uppercase;
+          color: var(--muted);
+        }
+        .field input {
+          background: var(--bg);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          padding: 11px 14px;
+          font-family: 'DM Sans', sans-serif;
+          font-size: 14px;
+          color: var(--text);
+          outline: none;
+          transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .field input:focus {
+          border-color: var(--gold);
+          box-shadow: 0 0 0 3px rgba(212,168,67,0.15);
+        }
+        .field input::placeholder { color: var(--muted); }
+
+        .form-actions {
+          display: flex;
+          gap: 10px;
+          margin-top: 20px;
+        }
+
+        .btn {
+          flex: 1;
+          padding: 12px 20px;
+          border: none;
+          border-radius: 8px;
+          font-family: 'DM Sans', sans-serif;
+          font-size: 14px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary {
+          background: linear-gradient(135deg, #d4a843, #a07820);
+          color: #0d1117;
+          box-shadow: 0 4px 14px rgba(212,168,67,0.25);
+        }
+        .btn-primary:hover { box-shadow: 0 6px 20px rgba(212,168,67,0.4); }
+        .btn-secondary {
+          background: var(--border);
+          color: var(--muted);
+        }
+        .btn-secondary:hover { background: #2d333b; color: var(--text); }
+
+        /* ── TOAST ── */
+        #message {
+          overflow: hidden;
+          max-height: 0;
+          transition: max-height 0.35s ease, opacity 0.35s;
+          opacity: 0;
+        }
+        #message.show {
+          max-height: 60px;
+          opacity: 1;
+        }
+        .toast {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 12px 16px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 500;
+          margin-bottom: 20px;
+        }
+        .toast.success { background: rgba(63,185,80,0.1); border: 1px solid rgba(63,185,80,0.3); color: var(--success); }
+        .toast.error   { background: rgba(248,81,73,0.1);  border: 1px solid rgba(248,81,73,0.3);  color: var(--danger);  }
+        .toast.info    { background: rgba(212,168,67,0.1); border: 1px solid rgba(212,168,67,0.3); color: var(--warn);    }
+
+        /* ── TABLE ── */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+          font-size: 11px;
+          font-weight: 500;
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
+          color: var(--muted);
+          padding: 10px 16px;
+          text-align: left;
+          border-bottom: 1px solid var(--border);
+        }
+        tbody tr {
+          border-bottom: 1px solid var(--border);
+          transition: background 0.15s;
+        }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: rgba(255,255,255,0.025); }
+        tbody td {
+          padding: 14px 16px;
+          font-size: 14px;
+        }
+        .nim-badge {
+          display: inline-block;
+          font-family: 'DM Sans', monospace;
+          font-size: 12px;
+          background: rgba(212,168,67,0.1);
+          color: var(--gold);
+          border: 1px solid rgba(212,168,67,0.2);
+          padding: 3px 10px;
+          border-radius: 999px;
+          letter-spacing: 1px;
+        }
+        .action-cell { display: flex; gap: 8px; }
+
+        .icon-btn {
+          display: flex; align-items: center; gap: 5px;
+          padding: 6px 12px;
+          border: none;
+          border-radius: 6px;
+          font-family: 'DM Sans', sans-serif;
+          font-size: 12px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: opacity 0.2s, transform 0.15s;
+        }
+        .icon-btn:active { transform: scale(0.94); }
+        .icon-btn.edit   { background: rgba(212,168,67,0.12); color: var(--gold);   border: 1px solid rgba(212,168,67,0.25); }
+        .icon-btn.delete { background: rgba(248,81,73,0.1);  color: var(--danger); border: 1px solid rgba(248,81,73,0.25); }
+        .icon-btn:hover { opacity: 0.8; }
+
+        .empty-state {
+          padding: 48px 16px;
+          text-align: center;
+          color: var(--muted);
+          font-size: 14px;
+        }
+        .empty-state .icon { font-size: 32px; margin-bottom: 12px; }
+
+        /* ── ANIMATIONS ── */
+        @keyframes fadeDown {
+          from { opacity: 0; transform: translateY(-16px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeUp {
+          from { opacity: 0; transform: translateY(16px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .card:nth-child(2) { animation-delay: 0.1s; }
+        .card:nth-child(3) { animation-delay: 0.2s; }
+
+        tr.new-row td {
+          animation: rowPop 0.4s ease both;
+        }
+        @keyframes rowPop {
+          from { opacity: 0; background: rgba(212,168,67,0.08); }
+          to   { opacity: 1; background: transparent; }
         }
     </style>
 </head>
 <body>
 
-<h2>Form User</h2>
+<div class="wrapper">
 
-<form id="userForm">
-    <!-- ID untuk update -->
-    <input type="hidden" id="userId">
+    <!-- HEADER -->
+    <div class="header">
+        <div class="header-badge">Sistem Informasi Mahasiswa</div>
+        <h1>Manajemen <span>Data User</span></h1>
+        <p>Kelola data mahasiswa — tambah, ubah, dan hapus dengan mudah.</p>
+    </div>
 
-    <input type="text" id="name" placeholder="Nama" required>
-    <input type="text" id="nim" placeholder="NIM" required>
+    <!-- FORM CARD -->
+    <div class="card" id="formCard">
+        <div class="card-title"><span class="dot"></span> <span id="formTitle">Tambah User Baru</span></div>
 
-    <button type="submit">Simpan</button>
-    <button type="button" onclick="resetForm()">Reset</button>
-</form>
+        <div id="message"></div>
 
-<div id="message"></div>
+        <form id="userForm" autocomplete="off">
+            <input type="hidden" id="userId">
+            <div class="form-grid">
+                <div class="field">
+                    <label>Nama Lengkap</label>
+                    <input type="text" id="name" placeholder="Masukkan nama..." required>
+                </div>
+                <div class="field">
+                    <label>NIM</label>
+                    <input type="text" id="nim" placeholder="Masukkan NIM..." required>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="submitBtn">✦ Simpan</button>
+                <button type="button" class="btn btn-secondary" onclick="resetForm()">Reset</button>
+            </div>
+        </form>
+    </div>
 
-<h2>List User</h2>
+    <!-- TABLE CARD -->
+    <div class="card">
+        <div class="card-title"><span class="dot"></span> Daftar User</div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Nama</th>
+                    <th>NIM</th>
+                    <th>Aksi</th>
+                </tr>
+                </thead>
+                <tbody id="userTable">
+                <tr><td colspan="4">
+                    <div class="empty-state">
+                        <div class="icon">🎓</div>
+                        Memuat data…
+                    </div>
+                </td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
 
-<table>
-    <thead>
-    <tr>
-        <th>Nama</th>
-        <th>NIM</th>
-        <th>Aksi</th>
-    </tr>
-    </thead>
-    <tbody id="userTable"></tbody>
-</table>
+</div>
 
 <script>
-
     const BASE_URL = "/api/users";
 
-    // ========================
-    // LOAD USERS
-    // ========================
+    function showMessage(text, type) {
+      const $m = $("#message");
+      $m.html(`<div class="toast ${type}">${text}</div>`);
+      $m.addClass("show");
+      clearTimeout($m.data("timer"));
+      $m.data("timer", setTimeout(() => $m.removeClass("show"), 3500));
+    }
+
+    // ── LOAD ──
     function loadUsers() {
-        $.ajax({
-            url: BASE_URL,
-            type: "GET",
-            success: function (users) {
-                $("#userTable").empty();
-
-                users.forEach(function (user) {
-                    $("#userTable").append(`
-                        <tr>
-                            <td>${user.name}</td>
-                            <td>${user.nim}</td>
-                            <td>
-                                <button class="edit-btn"
-                                    onclick="editUser('${user.id}', '${user.name}', '${user.nim}')">
-                                    Edit
-                                </button>
-
-                                <button class="delete-btn"
-                                    onclick="deleteUser('${user.id}')">
-                                    Delete
-                                </button>
-                            </td>
-                        </tr>
-                    `);
-                });
-            },
-            error: function (xhr) {
-                console.log(xhr);
-            }
-        });
+      $.ajax({
+        url: BASE_URL, type: "GET",
+        success: function(users) {
+          const $tb = $("#userTable").empty();
+          if (!users.length) {
+            $tb.html(`<tr><td colspan="4"><div class="empty-state"><div class="icon">📭</div>Belum ada data user.</div></td></tr>`);
+            return;
+          }
+          users.forEach(function(u, i) {
+            $tb.append(`
+              <tr class="new-row">
+                <td style="color:var(--muted);font-size:12px">${i+1}</td>
+                <td>${u.name}</td>
+                <td><span class="nim-badge">${u.nim}</span></td>
+                <td>
+                  <div class="action-cell">
+                    <button class="icon-btn edit"   onclick="editUser('${u.id}','${u.name}','${u.nim}')">✏ Edit</button>
+                    <button class="icon-btn delete" onclick="deleteUser('${u.id}')">✕ Hapus</button>
+                  </div>
+                </td>
+              </tr>`);
+          });
+        },
+        error: () => showMessage("❌ Gagal memuat data.", "error")
+      });
     }
 
-    // ========================
-    // ADD / UPDATE USER
-    // ========================
-    $("#userForm").submit(function (e) {
-        e.preventDefault();
+    // ── SAVE ──
+    $("#userForm").submit(function(e) {
+      e.preventDefault();
+      const id = $("#userId").val();
+      const data = { name: $("#name").val(), nim: $("#nim").val() };
 
-        const id = $("#userId").val();
-
-        const userData = {
-            name: $("#name").val(),
-            nim: $("#nim").val()
-        };
-
-        // ========================
-        // UPDATE
-        // ========================
-        if (id) {
-            $.ajax({
-                url: BASE_URL + "/" + id,
-                type: "PUT",
-                contentType: "application/json",
-                data: JSON.stringify(userData),
-
-                success: function () {
-                    $("#message").html("✏️ User berhasil diupdate").attr("class", "success");
-                    resetForm();
-                    loadUsers();
-                },
-
-                error: function (xhr) {
-                    console.log(xhr);
-                    $("#message").html("❌ Gagal update user").attr("class", "error");
-                }
-            });
+      $.ajax({
+        url: id ? BASE_URL + "/" + id : BASE_URL,
+        type: id ? "PUT" : "POST",
+        contentType: "application/json",
+        data: JSON.stringify(data),
+        success: function() {
+          showMessage(id ? "✏️ User berhasil diupdate!" : "✅ User berhasil ditambahkan!", "success");
+          resetForm(); loadUsers();
+        },
+        error: function(xhr) {
+          showMessage("❌ " + (xhr.responseText || "Terjadi kesalahan."), "error");
         }
-
-        // ========================
-        // CREATE
-        // ========================
-        else {
-            $.ajax({
-                url: BASE_URL,
-                type: "POST",
-                contentType: "application/json",
-                data: JSON.stringify(userData),
-
-                success: function () {
-                    $("#message").html("✅ User berhasil ditambahkan").attr("class", "success");
-                    resetForm();
-                    loadUsers();
-                },
-
-                error: function (xhr) {
-                    console.log(xhr);
-                    $("#message").html("❌ Error: " + xhr.responseText).attr("class", "error");
-                }
-            });
-        }
+      });
     });
 
-    // ========================
-    // EDIT USER
-    // ========================
+    // ── EDIT ──
     function editUser(id, name, nim) {
-        $("#userId").val(id);
-        $("#name").val(name);
-        $("#nim").val(nim);
-
-        $("#message").html("✏️ Mode edit aktif").attr("class", "success");
+      $("#userId").val(id);
+      $("#name").val(name);
+      $("#nim").val(nim);
+      $("#formTitle").text("Edit User");
+      $("#submitBtn").text("✦ Perbarui");
+      showMessage("✏️ Mode edit aktif — ubah data lalu simpan.", "info");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    // ========================
-    // DELETE USER
-    // ========================
+    // ── DELETE ──
     function deleteUser(id) {
-        if (!confirm("Yakin ingin hapus user?")) return;
-
-        $.ajax({
-            url: BASE_URL + "/" + id,
-            type: "DELETE",
-
-            success: function () {
-                $("#message").html("🗑️ User berhasil dihapus").attr("class", "success");
-                loadUsers();
-            },
-
-            error: function (xhr) {
-                console.log(xhr);
-                $("#message").html("❌ Gagal hapus user").attr("class", "error");
-            }
-        });
+      if (!confirm("Yakin ingin menghapus user ini?")) return;
+      $.ajax({
+        url: BASE_URL + "/" + id, type: "DELETE",
+        success: function() {
+          showMessage("🗑️ User berhasil dihapus.", "success");
+          loadUsers();
+        },
+        error: () => showMessage("❌ Gagal menghapus user.", "error")
+      });
     }
 
-    // ========================
-    // RESET FORM
-    // ========================
+    // ── RESET ──
     function resetForm() {
-        $("#userId").val("");
-        $("#name").val("");
-        $("#nim").val("");
-
-        $("#message").html("");
+      $("#userId, #name, #nim").val("");
+      $("#formTitle").text("Tambah User Baru");
+      $("#submitBtn").text("✦ Simpan");
+      $("#message").removeClass("show");
     }
 
-    // ========================
-    // INIT LOAD
-    // ========================
-    $(document).ready(function () {
-        loadUsers();
-    });
-
+    $(document).ready(loadUsers);
 </script>
-
 </body>
-</html>
+</html>v
